@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.output/
+.tanstack/
+.nitro/
+**/routeTree.gen.ts
+*.log
+math/.venv/
+math/.pytest_cache/
+math/.ruff_cache/
+**/__pycache__/
+infra/**/.terraform/
+infra/**/*.tfstate*
+.env
+.env.*
+!.env.example

@@ -1,0 +1,81 @@
+name: deploy-gcp
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [stage, prod]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  web:
+    if: vars.DEPLOYS_ENABLED == 'true'
+    uses: ./.github/workflows/web.yml
+
+  math:
+    if: vars.DEPLOYS_ENABLED == 'true'
+    uses: ./.github/workflows/math.yml
+
+  deploy:
+    needs: [web, math]
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'europe-west1' }}
+      STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - id: auth
+        uses: google-github-actions/auth@v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          token_format: access_token
+
+      - name: Build and push image
+        id: image
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          registry="$REGION-docker.pkg.dev"
+          repo="$registry/$PROJECT_ID/gaming-web/web"
+          echo "$ACCESS_TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://$registry"
+          docker build -f apps/web/Dockerfile --target runtime -t "$repo:$GITHUB_SHA" .
+          docker push "$repo:$GITHUB_SHA"
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
+      - uses: opentofu/setup-opentofu@v2.0.2
+        with:
+          tofu_wrapper: false
+
+      - name: Apply
+        working-directory: infra/gcp/env
+        env:
+          IMAGE: ${{ steps.image.outputs.digest }}
+        run: |
+          tofu init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="prefix=env/$ENVIRONMENT"
+          tofu apply -auto-approve -input=false -var-file="$ENVIRONMENT.tfvars" -var="project_id=$PROJECT_ID" -var="region=$REGION" -var="image=$IMAGE"
+          echo "SERVICE_URL=$(tofu output -raw service_url)" >> "$GITHUB_ENV"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS "$SERVICE_URL/api/health" && exit 0
+            sleep 3
+          done
+          exit 1

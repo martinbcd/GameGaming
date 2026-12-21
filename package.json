@@ -1,0 +1,13 @@
+{
+  "name": "gaming",
+  "private": true,
+  "packageManager": "pnpm@12.6.0",
+  "scripts": {
+    "build:packages": "pnpm --filter \"./packages/*\" --sort build",
+    "dev": "pnpm --filter @gaming/web dev",
+    "check": "pnpm -r check",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  }
+}

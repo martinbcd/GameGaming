@@ -1,0 +1,41 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - apps/web/**
+      - packages/**
+      - package.json
+      - pnpm-*.yaml
+      - .dockerignore
+      - .github/workflows/web.yml
+  pull_request:
+    paths: *paths
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Format, lint, typecheck, test (Docker gate stage)
+        run: docker build -f apps/web/Dockerfile --target gate .
+
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build -f apps/web/Dockerfile --target runtime -t gaming-web:ci .
+      - name: Smoke check
+        run: |
+          docker run -d --name web -p 8080:8080 gaming-web:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/api/health && exit 0
+            sleep 1
+          done
+          docker logs web
+          exit 1

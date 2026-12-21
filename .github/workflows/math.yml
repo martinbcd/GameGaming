@@ -1,0 +1,39 @@
+name: math
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - math/**
+      - packages/slot-engine/**
+      - .github/workflows/math.yml
+  pull_request:
+    paths: *paths
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  math:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build slot-engine (parity tests run its CLI)
+        run: pnpm run build:packages
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.13.17
+      - working-directory: math
+        run: |
+          uv sync --locked
+          uv run ruff check
+          uv run ruff format --check
+          uv run pytest -v
+          uv run pip-audit --skip-editable
