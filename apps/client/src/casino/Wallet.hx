@@ -12,7 +12,7 @@ typedef Store = {
 	function setItem(key:String, value:String):Void;
 }
 
-/** Demo credits, same rules as apps/web/src/lib/save.ts but its own key. **/
+/** Demo credits kept in localStorage. **/
 class Wallet {
 	public static inline final KEY = "gaming.client.save.v1";
 

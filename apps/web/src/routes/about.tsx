@@ -161,12 +161,6 @@ function About() {
             >
               Source on GitHub
             </a>
-            <Link
-              to="/"
-              className="rounded-lg px-3 py-2.5 text-slate-400 underline-offset-4 hover:underline"
-            >
-              React version
-            </Link>
           </div>
           <nav
             aria-label="On this page"
@@ -373,8 +367,7 @@ function About() {
                     <Code>apps/web</Code>
                   </td>
                   <td>
-                    TanStack Start: /api/spin, /api/health, this page, /play,
-                    React demo
+                    TanStack Start: /api/spin, /api/health, this page, /play
                   </td>
                 </tr>
                 <tr>

@@ -9,7 +9,5 @@ export default defineConfig({
     tsconfigPaths: true,
     dedupe: ['react', 'react-dom'],
   },
-  plugins: process.env.VITEST
-    ? []
-    : [nitro(), tailwind(), tanstackStart(), react()],
+  plugins: [nitro(), tailwind(), tanstackStart(), react()],
 })
