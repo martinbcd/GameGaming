@@ -5,7 +5,8 @@ A small monorepo for a 5-reel, 3-row, 20-line slot. The game logic is TypeScript
 | Path | What |
 | --- | --- |
 | `packages/slot-engine` | Pure TS engine + the one game spec `specs/classic-5x3.v1.json` |
-| `apps/web` | TanStack Start app: UI, `GET /api/health`, `POST /api/spin` |
+| `apps/web` | TanStack Start app: UI, `GET /api/health`, `POST /api/spin`, `/play` (Haxe client in an iframe) |
+| `apps/client` | Haxe 4.3.7 + Heaps WebGL game client, launcher, assets in `res/` packed to `res.pak` |
 | `math` | Python checks: exact RTP, Monte Carlo, and replaying the same rounds through TS and Python to compare them (CI only, never deployed) |
 | `infra/gcp` | OpenTofu: `bootstrap` (run once by an admin), `env` (applied by CI) |
 | `.github/workflows` | `web`, `math`, manual `deploy-gcp` |
@@ -15,6 +16,7 @@ A small monorepo for a 5-reel, 3-row, 20-line slot. The game logic is TypeScript
 ```sh
 pnpm install
 make test      # build engine, format check, lint, typecheck, unit tests
+make client    # Haxe client: install pinned libs, test, package into apps/web/public
 make math      # ruff + pytest (exact RTP, 500k-round simulation, TS/Python parity)
 make report    # RTP / volatility report
 make dev       # http://localhost:3000

@@ -28,10 +28,16 @@ class Main extends hxd.App {
 	var animate = true;
 	var audioReady = false; // browsers only allow audio after a click or key press
 
-	override function init() {
-		// shortcut: assets embedded in main.js, move to a .pak loaded with a progress bar when the art passes a few MB
-		hxd.Res.initEmbed();
+	override function loadAssets(onLoaded:() -> Void) {
 		s2d.scaleMode = LetterBox(1920, 1080);
+		new game.Preloader(s2d, "res.pak", onLoaded, message -> {
+			final ui = js.Browser.document.getElementById("ui");
+			ui.innerHTML = '<p class="Error" role="alert"></p>';
+			ui.firstElementChild.textContent = message;
+		});
+	}
+
+	override function init() {
 		new h2d.Bitmap(hxd.Res.bg.toTile(), s2d);
 
 		final x0 = (1920 - 5 * ReelView.CELL) / 2, y0 = 110;
@@ -52,7 +58,7 @@ class Main extends hxd.App {
 			reel.setPosition(x0 + r * ReelView.CELL, y0);
 			reels.push(reel);
 		}
-		wins = new WinView(s2d, reels, spec.paylines);
+		wins = new WinView(s2d, reels, spec.paylines, [for (i in 0...8) hxd.Res.load('fx/win_$i.png').toTile().center()]);
 
 		wallet = Wallet.browser(spec.allowedBetsPerLine);
 		rgs = new Rgs(params.api);
@@ -76,6 +82,8 @@ class Main extends hxd.App {
 	}
 
 	override function update(dt:Float) {
+		if (wins == null)
+			return;
 		Tween.update(dt);
 		for (r in reels)
 			r.update(dt);
@@ -137,7 +145,7 @@ class Main extends hxd.App {
 	function playSpin(s:SpinResult, done:() -> Void) {
 		function present() {
 			grid = s.grid;
-			wins.show(s);
+			wins.show(s, animate);
 			if (s.spinWin > 0) {
 				sfx(hxd.Res.sfx.win);
 				roundWin += s.spinWin;

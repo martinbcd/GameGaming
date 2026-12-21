@@ -23,6 +23,7 @@ class GenAssets {
 	static function main() {
 		sys.FileSystem.createDirectory("res/sym");
 		sys.FileSystem.createDirectory("res/sfx");
+		sys.FileSystem.createDirectory("res/fx");
 		final dark = 0xFF1B1F3B;
 		symbol("10", 0xFF2B6CB0, (x, y) -> text("10", x, y, 0xFFFFFFFF));
 		symbol("J", 0xFF2F855A, (x, y) -> text("J", x, y, 0xFFFFFFFF));
@@ -42,6 +43,8 @@ class GenAssets {
 		symbol("WILD", 0xFFB83280, (x, y) -> star(x, y, 5, 80, 35) ? (text("W", x, y, 0xFFB83280, 9) != 0 ? 0xFFB83280 : 0xFFF6E05E) : 0);
 		symbol("SCATTER", 0xFFDD6B20, (x, y) -> star(x, y, 12, 85, 60) ? (text("S", x, y, 0xFFFFFFFF, 9) != 0 ? 0xFFFFFFFF : 0xFF9C4221) : 0);
 		background();
+		for (f in 0...8)
+			sparkleFrame(f);
 
 		tone("spin", 0.25, t -> sweep(t, 300, 900, 0.25) * 0.3);
 		tone("stop", 0.09, t -> Math.sin(t * 2 * Math.PI * 110) * Math.exp(-t * 40) * 0.6);
@@ -69,6 +72,31 @@ class GenAssets {
 				put(img, SIZE, x, y, a == 0 ? 0 : (Std.int(a / 4 * 255) << 24) | (Std.int(r / a) << 16) | (Std.int(g / a) << 8) | Std.int(b / a));
 			}
 		png('res/sym/$id.png', SIZE, SIZE, img);
+	}
+
+	/** 8 frames of a gold ring with 8 sparkles turning by 1/8 of their spacing per frame, so it loops. **/
+	static function sparkleFrame(frame:Int) {
+		final size = 240, c = size / 2;
+		final img = Bytes.alloc(size * size * 4);
+		for (y in 0...size)
+			for (x in 0...size) {
+				var a = 0.;
+				for (s in 0...4) {
+					final sx = x + 0.25 + (s % 2) * 0.5 - c, sy = y + 0.25 + (s >> 1) * 0.5 - c;
+					final d = Math.sqrt(sx * sx + sy * sy);
+					var v = Math.max(0, 1 - Math.abs(d - 104) / 5) * 0.6; // ring
+					for (k in 0...8) {
+						final ang = (k + frame / 8) * Math.PI / 4;
+						final px = Math.cos(ang) * 104, py = Math.sin(ang) * 104;
+						final twinkle = 0.6 + 0.4 * Math.sin((frame + k) * Math.PI / 4);
+						if (star(sx + 100 - px, sy + 100 - py, 4, 16 * twinkle, 4))
+							v = 1;
+					}
+					a += v;
+				}
+				put(img, size, x, y, a == 0 ? 0 : (Std.int(a / 4 * 255) << 24) | 0xFFF3B0);
+			}
+		png('res/fx/win_$frame.png', size, size, img);
 	}
 
 	static function background() {

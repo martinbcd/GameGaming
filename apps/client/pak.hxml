@@ -1,0 +1,6 @@
+# Packs res/ into bin/res.pak (loaded by the game with a progress bar)
+-cp tools
+-lib heaps
+--run MakePak
+res
+bin/res.pak

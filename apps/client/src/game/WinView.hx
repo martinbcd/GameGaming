@@ -11,15 +11,18 @@ class WinView extends h2d.Object {
 	final banner:h2d.Text;
 	final reels:Array<ReelView>;
 	final paylines:Array<Array<Int>>;
+	final sparkle:Array<h2d.Tile>;
 	var pulsing:Array<h2d.Bitmap> = [];
+	var anims:Array<h2d.Anim> = [];
 	var time = 0.;
 	var shown = 0;
 	var countId = 0; // only the latest count-up may write the text
 
-	public function new(parent:h2d.Object, reels:Array<ReelView>, paylines:Array<Array<Int>>) {
+	public function new(parent:h2d.Object, reels:Array<ReelView>, paylines:Array<Array<Int>>, sparkle:Array<h2d.Tile>) {
 		super(parent);
 		this.reels = reels;
 		this.paylines = paylines;
+		this.sparkle = sparkle;
 		lines = new h2d.Graphics(this);
 		winText = text(960, 25, 6);
 		banner = text(960, 400, 10);
@@ -40,6 +43,9 @@ class WinView extends h2d.Object {
 		for (b in pulsing)
 			b.setScale(1);
 		pulsing = [];
+		for (a in anims)
+			a.remove();
+		anims = [];
 	}
 
 	public function resetTotal() {
@@ -48,7 +54,7 @@ class WinView extends h2d.Object {
 		winText.text = "";
 	}
 
-	public function show(spin:SpinResult) {
+	public function show(spin:SpinResult, animate:Bool) {
 		clear();
 		for (i => w in spin.lineWins) {
 			final rows = paylines[w.lineIndex];
@@ -58,13 +64,13 @@ class WinView extends h2d.Object {
 				r == 0 ? lines.moveTo(p.x, p.y) : lines.lineTo(p.x, p.y);
 			}
 			for (r in 0...w.count)
-				pulse(reels[r].cell(rows[r]));
+				pulse(r, rows[r], animate);
 		}
 		if (spin.scatterWin > 0)
 			for (r in 0...5)
 				for (row in 0...3)
 					if (spin.grid[r][row] == "SCATTER")
-						pulse(reels[r].cell(row));
+						pulse(r, row, animate);
 	}
 
 	/** Counts the round win up to total (integers only). **/
@@ -91,9 +97,19 @@ class WinView extends h2d.Object {
 			b.setScale(s);
 	}
 
-	function pulse(b:h2d.Bitmap)
-		if (!pulsing.contains(b))
-			pulsing.push(b);
+	function pulse(reel:Int, row:Int, animate:Bool) {
+		final b = reels[reel].cell(row);
+		if (pulsing.contains(b))
+			return;
+		pulsing.push(b);
+		if (animate) {
+			// frame animation (stand-in for Spine, which needs a paid editor licence)
+			final a = new h2d.Anim(sparkle, 15, this);
+			final p = center(reel, row);
+			a.setPosition(p.x, p.y);
+			anims.push(a);
+		}
+	}
 
 	function center(reel:Int, row:Int)
 		return {x: reels[reel].x + ReelView.CELL / 2, y: reels[reel].y + row * ReelView.CELL + ReelView.CELL / 2};
