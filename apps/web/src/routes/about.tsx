@@ -169,8 +169,8 @@ function About() {
             {[
               ['game-data', 'Game data'],
               ['architecture', 'Architecture'],
-              ['proofs', 'RTP proofs'],
               ['benchmark', 'Benchmark'],
+              ['proofs', 'RTP proofs'],
               ['reproduce', 'Reproduce'],
             ].map(([id, label]) => (
               <a key={id} href={'#' + id} className="hover:text-slate-200">
@@ -427,6 +427,187 @@ function About() {
           </ul>
         </Section>
 
+        <Section
+          id="benchmark"
+          title="Statistical benchmark"
+          kicker="Monte Carlo"
+        >
+          <p>
+            {int(sim.rounds)} complete rounds (base game plus all free spins),
+            in {sim.replications} independent replications of{' '}
+            {int(sim.roundsPerReplication)}, each with its own PCG64 stream from
+            one seed ({sim.seed}). By the central limit theorem the simulated
+            RTP is approximately normal around the true RTP with standard error
+            σ/√n, where σ = {sim.stdDev.toFixed(3)} total bets per round.
+          </p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat
+              label="Simulated RTP"
+              value={pct(sim.rtp, 3)}
+              note={'exact ' + pct(EXACT, 3)}
+            />
+            <Stat
+              label="95% confidence interval"
+              value={pct(sim.ci95[0], 2) + '–' + pct(sim.ci95[1], 2)}
+              note={
+                sim.ci95[0] <= EXACT && EXACT <= sim.ci95[1]
+                  ? 'contains the exact RTP'
+                  : 'does NOT contain the exact RTP'
+              }
+            />
+            <Stat
+              label="z-score"
+              value={sim.z.toFixed(2)}
+              note={'two-sided p = ' + sim.pValue.toFixed(2)}
+            />
+            <Stat
+              label="Hit frequency"
+              value={pct(sim.hitFrequency, 3)}
+              note={'exact ' + pct(exact.hitFrequency, 3)}
+            />
+          </div>
+
+          <Card>
+            <h3 className="font-semibold text-slate-50">
+              Running RTP converges on the exact value
+            </h3>
+            <p className="mt-1 mb-3 text-sm text-slate-400">
+              RTP after the first <var>n</var> rounds. The shaded funnel is the
+              95% band exact ± 1.96σ/√n; the dashed line is the exact RTP.
+            </p>
+            <ConvergenceChart
+              points={report.convergence}
+              exact={EXACT}
+              sd={sim.stdDev}
+            />
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-slate-400">
+                Data (table)
+              </summary>
+              <table className="mt-2 w-full text-left tabular-nums">
+                <thead className="text-slate-400">
+                  <tr>
+                    <th className="py-1 font-medium">Rounds</th>
+                    <th className="py-1 text-right font-medium">Running RTP</th>
+                    <th className="py-1 text-right font-medium">95% band</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.convergence.map((c) => (
+                    <tr key={c.rounds} className="border-t border-white/5">
+                      <td className="py-1">{int(c.rounds)}</td>
+                      <td className="py-1 text-right">{pct(c.rtp, 3)}</td>
+                      <td className="py-1 text-right">
+                        ±{pct((1.959964 * sim.stdDev) / Math.sqrt(c.rounds), 3)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </Card>
+
+          <Card>
+            <h3 className="font-semibold text-slate-50">
+              {sim.replications} replications behave like the theory says
+            </h3>
+            <p className="mt-1 mb-3 text-sm text-slate-400">
+              Each dot is the RTP of one run of {int(sim.roundsPerReplication)}{' '}
+              rounds. The dashed curve is the normal distribution the exact RTP
+              predicts. If the exact figure were wrong, the dots would sit off
+              centre.
+            </p>
+            <ReplicationPlot means={reps.means} exact={EXACT} se={REP_SE} />
+            <ul className="mt-3 space-y-1 text-sm">
+              <li>
+                <strong>Coverage:</strong> {covered} of {sim.replications} 95%
+                confidence intervals contain the exact RTP (expected 95;
+                binomial 95% range {pct(reps.coverageCi[0], 0)}–
+                {pct(reps.coverageCi[1], 0)}).
+              </li>
+              <li>
+                <strong>Normality:</strong> Kolmogorov–Smirnov test of the{' '}
+                {sim.replications} z-scores against N(0, 1): p ={' '}
+                {reps.ksPValue.toFixed(2)}.
+              </li>
+            </ul>
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-slate-400">
+                All replication means (table)
+              </summary>
+              <div className="mt-2 grid grid-cols-4 gap-x-4 tabular-nums sm:grid-cols-5">
+                {reps.means.map((m, i) => (
+                  <span key={i}>
+                    <span className="text-slate-500">{i + 1}.</span> {pct(m, 3)}
+                  </span>
+                ))}
+              </div>
+            </details>
+          </Card>
+
+          <Card className="overflow-x-auto">
+            <h3 className="font-semibold text-slate-50">Win distribution</h3>
+            <p className="mt-1 mb-3 text-sm text-slate-400">
+              How often each size of round win happens and how much of the RTP
+              it carries. Median win {sim.percentiles.p50}×, 99th percentile{' '}
+              {sim.percentiles.p99}×, 99.99th {sim.percentiles.p9999}×.
+            </p>
+            <table className="w-full text-left text-sm tabular-nums">
+              <thead className="text-slate-400">
+                <tr>
+                  <th className="py-1 font-medium">Round win (× total bet)</th>
+                  <th className="py-1 text-right font-medium">Probability</th>
+                  <th className="py-1 text-right font-medium">1 in</th>
+                  <th className="py-1 pl-4 font-medium">Share of RTP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.distribution.map((d) => {
+                  const label =
+                    d.to === 0
+                      ? 'No win'
+                      : d.from === 0
+                        ? 'Under 1×'
+                        : d.from +
+                          '× to ' +
+                          (d.to === SPEC.maxWinMultiplier
+                            ? int(d.to) + '× (cap)'
+                            : 'under ' + d.to + '×')
+                  return (
+                    <tr key={label} className="border-t border-white/5">
+                      <td className="py-1.5">{label}</td>
+                      <td className="py-1.5 text-right">
+                        {d.probability >= 0.001
+                          ? pct(d.probability, 3)
+                          : (d.probability * 100).toPrecision(2) + '%'}
+                      </td>
+                      <td className="py-1.5 text-right">
+                        {d.probability
+                          ? int(Math.round(1 / d.probability))
+                          : '–'}
+                      </td>
+                      <td className="py-1.5 pl-4">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 w-28 shrink-0 rounded-full bg-slate-800">
+                            <div
+                              className="h-2 rounded-full"
+                              style={{
+                                width: (d.rtp / sim.rtp) * 100 + '%',
+                                background: SERIES[0],
+                              }}
+                            />
+                          </div>
+                          {pct(d.rtp / sim.rtp, 1)}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </Card>
+        </Section>
+
         <Section id="proofs" title="Proving the RTP" kicker="The math">
           <p>
             RTP is the expected total win of one paid round divided by its
@@ -624,190 +805,9 @@ function About() {
               <li>
                 <strong>Simulation.</strong> The one part not enumerated, the
                 free spin chain of claim 5, is covered by the Monte Carlo
-                benchmark below.
+                benchmark above.
               </li>
             </ol>
-          </Card>
-        </Section>
-
-        <Section
-          id="benchmark"
-          title="Statistical benchmark"
-          kicker="Monte Carlo"
-        >
-          <p>
-            {int(sim.rounds)} complete rounds (base game plus all free spins),
-            in {sim.replications} independent replications of{' '}
-            {int(sim.roundsPerReplication)}, each with its own PCG64 stream from
-            one seed ({sim.seed}). By the central limit theorem the simulated
-            RTP is approximately normal around the true RTP with standard error
-            σ/√n, where σ = {sim.stdDev.toFixed(3)} total bets per round.
-          </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat
-              label="Simulated RTP"
-              value={pct(sim.rtp, 3)}
-              note={'exact ' + pct(EXACT, 3)}
-            />
-            <Stat
-              label="95% confidence interval"
-              value={pct(sim.ci95[0], 2) + '–' + pct(sim.ci95[1], 2)}
-              note={
-                sim.ci95[0] <= EXACT && EXACT <= sim.ci95[1]
-                  ? 'contains the exact RTP'
-                  : 'does NOT contain the exact RTP'
-              }
-            />
-            <Stat
-              label="z-score"
-              value={sim.z.toFixed(2)}
-              note={'two-sided p = ' + sim.pValue.toFixed(2)}
-            />
-            <Stat
-              label="Hit frequency"
-              value={pct(sim.hitFrequency, 3)}
-              note={'exact ' + pct(exact.hitFrequency, 3)}
-            />
-          </div>
-
-          <Card>
-            <h3 className="font-semibold text-slate-50">
-              Running RTP converges on the exact value
-            </h3>
-            <p className="mt-1 mb-3 text-sm text-slate-400">
-              RTP after the first <var>n</var> rounds. The shaded funnel is the
-              95% band exact ± 1.96σ/√n; the dashed line is the exact RTP.
-            </p>
-            <ConvergenceChart
-              points={report.convergence}
-              exact={EXACT}
-              sd={sim.stdDev}
-            />
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-slate-400">
-                Data (table)
-              </summary>
-              <table className="mt-2 w-full text-left tabular-nums">
-                <thead className="text-slate-400">
-                  <tr>
-                    <th className="py-1 font-medium">Rounds</th>
-                    <th className="py-1 text-right font-medium">Running RTP</th>
-                    <th className="py-1 text-right font-medium">95% band</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.convergence.map((c) => (
-                    <tr key={c.rounds} className="border-t border-white/5">
-                      <td className="py-1">{int(c.rounds)}</td>
-                      <td className="py-1 text-right">{pct(c.rtp, 3)}</td>
-                      <td className="py-1 text-right">
-                        ±{pct((1.959964 * sim.stdDev) / Math.sqrt(c.rounds), 3)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          </Card>
-
-          <Card>
-            <h3 className="font-semibold text-slate-50">
-              {sim.replications} replications behave like the theory says
-            </h3>
-            <p className="mt-1 mb-3 text-sm text-slate-400">
-              Each dot is the RTP of one run of {int(sim.roundsPerReplication)}{' '}
-              rounds. The dashed curve is the normal distribution the exact RTP
-              predicts. If the exact figure were wrong, the dots would sit off
-              centre.
-            </p>
-            <ReplicationPlot means={reps.means} exact={EXACT} se={REP_SE} />
-            <ul className="mt-3 space-y-1 text-sm">
-              <li>
-                <strong>Coverage:</strong> {covered} of {sim.replications} 95%
-                confidence intervals contain the exact RTP (expected 95;
-                binomial 95% range {pct(reps.coverageCi[0], 0)}–
-                {pct(reps.coverageCi[1], 0)}).
-              </li>
-              <li>
-                <strong>Normality:</strong> Kolmogorov–Smirnov test of the{' '}
-                {sim.replications} z-scores against N(0, 1): p ={' '}
-                {reps.ksPValue.toFixed(2)}.
-              </li>
-            </ul>
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-slate-400">
-                All replication means (table)
-              </summary>
-              <div className="mt-2 grid grid-cols-4 gap-x-4 tabular-nums sm:grid-cols-5">
-                {reps.means.map((m, i) => (
-                  <span key={i}>
-                    <span className="text-slate-500">{i + 1}.</span> {pct(m, 3)}
-                  </span>
-                ))}
-              </div>
-            </details>
-          </Card>
-
-          <Card className="overflow-x-auto">
-            <h3 className="font-semibold text-slate-50">Win distribution</h3>
-            <p className="mt-1 mb-3 text-sm text-slate-400">
-              How often each size of round win happens and how much of the RTP
-              it carries. Median win {sim.percentiles.p50}×, 99th percentile{' '}
-              {sim.percentiles.p99}×, 99.99th {sim.percentiles.p9999}×.
-            </p>
-            <table className="w-full text-left text-sm tabular-nums">
-              <thead className="text-slate-400">
-                <tr>
-                  <th className="py-1 font-medium">Round win (× total bet)</th>
-                  <th className="py-1 text-right font-medium">Probability</th>
-                  <th className="py-1 text-right font-medium">1 in</th>
-                  <th className="py-1 pl-4 font-medium">Share of RTP</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.distribution.map((d) => {
-                  const label =
-                    d.to === 0
-                      ? 'No win'
-                      : d.from === 0
-                        ? 'Under 1×'
-                        : d.from +
-                          '× to ' +
-                          (d.to === SPEC.maxWinMultiplier
-                            ? int(d.to) + '× (cap)'
-                            : 'under ' + d.to + '×')
-                  return (
-                    <tr key={label} className="border-t border-white/5">
-                      <td className="py-1.5">{label}</td>
-                      <td className="py-1.5 text-right">
-                        {d.probability >= 0.001
-                          ? pct(d.probability, 3)
-                          : (d.probability * 100).toPrecision(2) + '%'}
-                      </td>
-                      <td className="py-1.5 text-right">
-                        {d.probability
-                          ? int(Math.round(1 / d.probability))
-                          : '–'}
-                      </td>
-                      <td className="py-1.5 pl-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-28 shrink-0 rounded-full bg-slate-800">
-                            <div
-                              className="h-2 rounded-full"
-                              style={{
-                                width: (d.rtp / sim.rtp) * 100 + '%',
-                                background: SERIES[0],
-                              }}
-                            />
-                          </div>
-                          {pct(d.rtp / sim.rtp, 1)}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
           </Card>
         </Section>
 
