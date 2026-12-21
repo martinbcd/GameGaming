@@ -2,13 +2,17 @@ import haxe.io.Bytes;
 import hxd.fmt.pak.Data;
 
 /**
-	Packs res/ into bin/res.pak in Heaps' pak format (haxe pak.hxml).
+	Packs each <dir> <out.pak> pair in Heaps' pak format (haxe pak.hxml).
 	Heaps' own hxd.fmt.pak.Build needs HashLink; its Writer/Reader run on --interp.
 **/
 class MakePak {
 	static function main() {
 		final args = Sys.args();
-		final dir = args[0], out = args[1];
+		for (i in 0...args.length >> 1)
+			make(args[i * 2], args[i * 2 + 1]);
+	}
+
+	static function make(dir:String, out:String) {
 		final blobs:Array<Bytes> = [];
 		var pos = 0;
 		function add(path:String, name:String):File {

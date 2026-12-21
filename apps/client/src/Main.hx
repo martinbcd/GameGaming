@@ -4,6 +4,7 @@ import casino.Spec;
 import casino.Wallet;
 import game.GameState;
 import game.ReelView;
+import game.Textures;
 import game.Tween;
 import game.WinView;
 
@@ -30,7 +31,7 @@ class Main extends hxd.App {
 
 	override function loadAssets(onLoaded:() -> Void) {
 		s2d.scaleMode = LetterBox(1920, 1080);
-		new game.Preloader(s2d, "res.pak", onLoaded, message -> {
+		new game.Preloader(s2d, onLoaded, message -> {
 			final ui = js.Browser.document.getElementById("ui");
 			ui.innerHTML = '<p class="Error" role="alert"></p>';
 			ui.firstElementChild.textContent = message;
@@ -38,7 +39,7 @@ class Main extends hxd.App {
 	}
 
 	override function init() {
-		new h2d.Bitmap(hxd.Res.bg.toTile(), s2d);
+		new h2d.Bitmap(Textures.tile("bg"), s2d);
 
 		final x0 = (1920 - 5 * ReelView.CELL) / 2, y0 = 110;
 		final frame = new h2d.Graphics(s2d);
@@ -58,7 +59,7 @@ class Main extends hxd.App {
 			reel.setPosition(x0 + r * ReelView.CELL, y0);
 			reels.push(reel);
 		}
-		wins = new WinView(s2d, reels, spec.paylines, [for (i in 0...8) hxd.Res.load('fx/win_$i.png').toTile().center()]);
+		wins = new WinView(s2d, reels, spec.paylines, [for (i in 0...8) Textures.tile('fx/win_$i').center()]);
 
 		wallet = Wallet.browser(spec.allowedBetsPerLine);
 		rgs = new Rgs(params.api);
@@ -185,7 +186,7 @@ class Main extends hxd.App {
 	function tile(symbol:String) {
 		var t = tiles[symbol];
 		if (t == null)
-			tiles[symbol] = t = hxd.Res.load('sym/$symbol.png').toTile().center();
+			tiles[symbol] = t = Textures.tile('sym/$symbol').center();
 		return t;
 	}
 

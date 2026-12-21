@@ -10,6 +10,7 @@
 **/*.gen.ts
 **/.haxelib
 apps/client/bin
+apps/client/.tools
 apps/web/public/games
 apps/web/public/launcher
 .git

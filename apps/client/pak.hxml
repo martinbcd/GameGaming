@@ -1,6 +1,8 @@
-# Packs res/ into bin/res.pak (loaded by the game with a progress bar)
+# Packs the PNG assets and their KTX2 copy (run tools/encode-ktx2.mjs first)
 -cp tools
 -lib heaps
 --run MakePak
 res
 bin/res.pak
+bin/res-ktx2
+bin/res-ktx2.pak

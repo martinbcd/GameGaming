@@ -1,4 +1,6 @@
 FROM haxe:4.3.7-bookworm AS client
+# node runs the basisu KTX2 encoder (WASI build); same pinned image as the web stages
+COPY --from=node:26-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 WORKDIR /repo
 COPY packages/slot-engine/specs/ packages/slot-engine/specs/
 COPY apps/client/ apps/client/
