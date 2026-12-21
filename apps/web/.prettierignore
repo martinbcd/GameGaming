@@ -5,3 +5,4 @@ dist
 src/routeTree.gen.ts
 public/games
 public/launcher
+src/data/math-report.json

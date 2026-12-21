@@ -66,10 +66,30 @@ class _Spinner:
         return stops, lines_win + self.scatter_mult[k] * self.n_lines, self.scatter_fs[k]
 
 
-def simulate(spec: dict, rounds: int = 500_000, seed: int = 20261221) -> SimulationResult:
-    sp = _Spinner(spec, np.random.default_rng(seed))
+@dataclass(frozen=True)
+class Rounds:
+    """Per-round wins in units of betPerLine; divide by n_lines for multiples of totalBet."""
+
+    base_win: np.ndarray
+    fs_win: np.ndarray
+    bonus: np.ndarray
+    stop_counts: list[np.ndarray]
+    n_lines: int
+    cap: int
+
+    @property
+    def uncapped(self) -> np.ndarray:
+        return self.base_win + self.fs_win
+
+    @property
+    def total(self) -> np.ndarray:
+        # wins only grow during a round, so stopping at the cap equals min(total, cap)
+        return np.minimum(self.uncapped, self.cap)
+
+
+def play_rounds(spec: dict, rounds: int, rng: np.random.Generator) -> Rounds:
+    sp = _Spinner(spec, rng)
     max_fs = spec["maxFreeSpinsPerRound"]
-    cap = sp.n_lines * spec["maxWinMultiplier"]
     base_parts, fs_parts, bonus_parts = [], [], []
     stop_counts = [np.zeros(len(st), dtype=np.int64) for st in sp.strips["base"]]
 
@@ -92,25 +112,34 @@ def simulate(spec: dict, rounds: int = 500_000, seed: int = 20261221) -> Simulat
         fs_parts.append(fs_win)
         bonus_parts.append(awarded > 0)
 
-    base_win = np.concatenate(base_parts)
-    fs_win = np.concatenate(fs_parts)
-    uncapped = base_win + fs_win
-    # wins only grow during a round, so stopping at the cap equals min(total, cap)
-    total = np.minimum(uncapped, cap) / sp.n_lines
+    return Rounds(
+        base_win=np.concatenate(base_parts),
+        fs_win=np.concatenate(fs_parts),
+        bonus=np.concatenate(bonus_parts),
+        stop_counts=stop_counts,
+        n_lines=sp.n_lines,
+        cap=sp.n_lines * spec["maxWinMultiplier"],
+    )
+
+
+def simulate(spec: dict, rounds: int = 500_000, seed: int = 20261221) -> SimulationResult:
+    r = play_rounds(spec, rounds, np.random.default_rng(seed))
+    base_win, fs_win, uncapped, cap = r.base_win, r.fs_win, r.uncapped, r.cap
+    total = r.total / r.n_lines
     mean, std = float(total.mean()), float(total.std(ddof=1))
     half = 2.576 * std / np.sqrt(rounds)
     return SimulationResult(
         rounds=rounds,
         simulated_rtp=mean,
-        uncapped_rtp=float(uncapped.mean() / sp.n_lines),
+        uncapped_rtp=float(uncapped.mean() / r.n_lines),
         std_dev=std,
         ci_99_low=mean - half,
         ci_99_high=mean + half,
-        base_rtp=float(base_win.mean() / sp.n_lines),
-        free_spin_rtp=float(fs_win.mean() / sp.n_lines),
+        base_rtp=float(base_win.mean() / r.n_lines),
+        free_spin_rtp=float(fs_win.mean() / r.n_lines),
         hit_frequency=float((total > 0).mean()),
-        bonus_frequency=float(np.concatenate(bonus_parts).mean()),
+        bonus_frequency=float(r.bonus.mean()),
         max_observed_multiplier=float(total.max()),
         cap_hit_count=int((uncapped >= cap).sum()),
-        chi_square_p_values=tuple(float(chisquare(c).pvalue) for c in stop_counts),
+        chi_square_p_values=tuple(float(chisquare(c).pvalue) for c in r.stop_counts),
     )

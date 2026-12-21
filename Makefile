@@ -7,7 +7,7 @@ endif
 
 WEB_PORT ?= 3000
 
-.PHONY: help client dev test math report up-web down health
+.PHONY: help client dev test math report benchmark up-web down health
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -26,6 +26,9 @@ math: ## Lint and test the Python math suite
 
 report: ## Print the RTP / volatility report
 	cd math && uv run python -m slot_math.report
+
+benchmark: ## Exact + brute-force RTP and 100M-round Monte Carlo, written to apps/web/src/data/math-report.json
+	cd math && uv run python -m slot_math.benchmark
 
 up-web: ## Build and start the web container, wait until healthy
 	docker compose up -d --build

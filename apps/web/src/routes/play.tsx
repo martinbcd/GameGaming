@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 export const Route = createFileRoute('/play')({ component: Play })
@@ -56,6 +56,9 @@ function Play() {
           {error}
         </p>
       )}
+      <Link to="/about" className="text-sm text-amber-300 underline">
+        How it is built and the RTP proof
+      </Link>
     </main>
   )
 }

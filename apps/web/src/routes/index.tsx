@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { CLASSIC_5X3_SPEC, visibleGrid } from '@gaming/slot-engine'
 import { ReelGrid } from '#/components/ReelGrid'
@@ -202,6 +202,15 @@ function Home() {
       </div>
       <p className="text-center text-sm text-slate-400">
         Press Space to spin. Demo credits only, stored in this browser.
+      </p>
+      <p className="text-center text-sm">
+        <Link to="/play" className="text-amber-300 underline">
+          WebGL version
+        </Link>{' '}
+        ·{' '}
+        <Link to="/about" className="text-amber-300 underline">
+          How it is built and the RTP proof
+        </Link>
       </p>
 
       <details className="rounded-lg bg-slate-900 p-3">
