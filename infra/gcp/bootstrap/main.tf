@@ -113,8 +113,9 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   display_name                       = "GitHub OIDC"
   attribute_condition                = "assertion.repository == '${var.github_repo}'"
   attribute_mapping = {
-    "google.subject"       = "assertion.sub"
-    "attribute.repository" = "assertion.repository"
+    "google.subject"        = "assertion.sub"
+    "attribute.repository"  = "assertion.repository"
+    "attribute.environment" = "assertion.environment"
   }
 
   oidc {
@@ -138,11 +139,12 @@ resource "google_service_account" "deploy" {
 }
 
 # Only workflow runs in the matching GitHub environment can impersonate each deploy SA.
+# Matched on the environment claim, not sub: new repos get sub "repo:owner@id/name@id:...".
 resource "google_service_account_iam_member" "deploy_wif" {
   for_each           = toset(var.environments)
   service_account_id = google_service_account.deploy[each.key].name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/subject/repo:${var.github_repo}:environment:${each.key}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.environment/${each.key}"
 }
 
 resource "google_project_iam_member" "deploy" {
