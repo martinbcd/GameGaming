@@ -1,27 +1,7 @@
-@import 'tailwindcss';
+/* scan only src: in Docker there is no .gitignore, so build output would leak in and the
+   client and server builds would emit different CSS hashes */
+@import 'tailwindcss' source('./');
 
 body {
   background: #020617;
-}
-
-@keyframes reel-blur {
-  from {
-    transform: translateY(-8%);
-  }
-  to {
-    transform: translateY(8%);
-  }
-}
-
-.reel-spinning {
-  animation: reel-blur 90ms linear infinite alternate;
-  filter: blur(2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reel-spinning {
-    animation: none;
-    filter: none;
-    opacity: 0.5;
-  }
 }

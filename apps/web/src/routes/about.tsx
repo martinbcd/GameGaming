@@ -150,7 +150,7 @@ function About() {
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              to="/play"
+              to="/"
               className="rounded-lg bg-amber-500 px-5 py-2.5 font-bold text-slate-950"
             >
               Play the game
@@ -367,7 +367,8 @@ function About() {
                     <Code>apps/web</Code>
                   </td>
                   <td>
-                    TanStack Start: /api/spin, /api/health, this page, /play
+                    TanStack Start: / (the game), this page, /api/spin,
+                    /api/health
                   </td>
                 </tr>
                 <tr>
