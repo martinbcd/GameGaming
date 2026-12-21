@@ -6,6 +6,7 @@ on:
     paths: &paths
       - math/**
       - packages/slot-engine/**
+      - apps/web/src/data/math-report.json
       - .github/workflows/math.yml
   pull_request:
     paths: *paths

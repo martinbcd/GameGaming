@@ -28,7 +28,7 @@ class Preloader extends h2d.Object {
 		final pngs = () -> load("res.pak", 0, 1, finish);
 		load("res-ktx2.pak", 0, 2, pak -> load("basis_transcoder.wasm", 1, 2, wasm -> {
 			Textures.initTranscoder(wasm).then(_ -> finish(pak), _ -> pngs());
-		}, pngs));
+		}, pngs), pngs);
 	}
 
 	function load(url:String, step:Int, steps:Int, then:Bytes->Void, ?fallback:() -> Void) {

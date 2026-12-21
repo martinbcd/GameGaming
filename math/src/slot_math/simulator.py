@@ -34,36 +34,44 @@ class _Spinner:
     def __init__(self, spec: dict, rng: np.random.Generator) -> None:
         ids = symbol_ids(spec)
         idx = {s: i for i, s in enumerate(ids)}
+        n_symbols = len(ids)
         self.rng = rng
-        self.n_symbols = len(ids)
-        self.pay = payline_pay_tensor(spec).ravel()
-        self.lines = np.array(spec["paylines"])
-        self.scatter = idx[SCATTER]
-        self.n_lines = len(spec["paylines"])
+        self.pay = payline_pay_tensor(spec).ravel().astype(np.int32)
+        lines = np.array(spec["paylines"])
+        scatter = idx[SCATTER]
+        self.n_lines = len(lines)
         scat = spec["scatterPayouts"]
         # indexed by visible scatter count (0..15); the spacing invariant keeps it <= 5
         none = {"totalBetMultiplier": 0, "freeSpins": 0}
-        self.scatter_mult = np.array([scat.get(str(k), none)["totalBetMultiplier"] if k >= 3 else 0 for k in range(16)])
+        self.scatter_pay = np.array(
+            [scat.get(str(k), none)["totalBetMultiplier"] * self.n_lines if k >= 3 else 0 for k in range(16)]
+        )
         self.scatter_fs = np.array([scat.get(str(k), none)["freeSpins"] if k >= 3 else 0 for k in range(16)])
         self.line_mult = {"base": 1, "freeSpins": spec["freeSpinMultiplier"]}
-        self.strips = {
-            mode: [np.array([idx[s] for s in strip], dtype=np.int64) for strip in strips]
-            for mode, strips in spec["reelStrips"].items()
-        }
+        # per reel and stop: that reel's digit of every line's pay-tensor index, and its visible scatters
+        self.strip_lens: dict[str, list[int]] = {}
+        self.codes: dict[str, list[np.ndarray]] = {}
+        self.scats: dict[str, list[np.ndarray]] = {}
+        for mode, strips in spec["reelStrips"].items():
+            self.strip_lens[mode] = [len(s) for s in strips]
+            self.codes[mode], self.scats[mode] = [], []
+            for r, strip in enumerate(strips):
+                st = np.array([idx[s] for s in strip])
+                win = np.stack([st[(np.arange(len(st)) + j) % len(st)] for j in range(3)], axis=1)
+                self.codes[mode].append((win[:, lines[:, r]] * n_symbols ** (4 - r)).astype(np.int32))
+                self.scats[mode].append((win == scatter).sum(axis=1).astype(np.int8))
 
-    def spin(self, mode: str, n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        strips = self.strips[mode]
-        stops = np.stack([self.rng.integers(0, len(st), n) for st in strips], axis=1)
-        grid = np.stack(
-            [st[(stops[:, r, None] + np.arange(3)) % len(st)] for r, st in enumerate(strips)], axis=1
-        )  # (n, reel, row)
-        on_line = grid[:, np.arange(5)[None, :], self.lines]  # (n, line, reel)
-        code = on_line[..., 0]
-        for r in range(1, 5):
-            code = code * self.n_symbols + on_line[..., r]
-        lines_win = self.pay[code].sum(axis=1) * self.line_mult[mode]
-        k = (grid == self.scatter).sum(axis=(1, 2))
-        return stops, lines_win + self.scatter_mult[k] * self.n_lines, self.scatter_fs[k]
+    def spin(self, mode: str, n: int) -> tuple[list[np.ndarray], np.ndarray, np.ndarray]:
+        # same rng.integers calls, order and dtype as before, so seeded runs stay bit-for-bit identical
+        stops = [self.rng.integers(0, length, n) for length in self.strip_lens[mode]]
+        codes, scats = self.codes[mode], self.scats[mode]
+        code = codes[0][stops[0]] + codes[1][stops[1]]
+        k = scats[0][stops[0]] + scats[1][stops[1]]
+        for r in range(2, 5):
+            code += codes[r][stops[r]]
+            k += scats[r][stops[r]]
+        lines_win = self.pay[code].sum(axis=1, dtype=np.int64) * self.line_mult[mode]
+        return stops, lines_win + self.scatter_pay[k], self.scatter_fs[k]
 
 
 @dataclass(frozen=True)
@@ -91,13 +99,13 @@ def play_rounds(spec: dict, rounds: int, rng: np.random.Generator) -> Rounds:
     sp = _Spinner(spec, rng)
     max_fs = spec["maxFreeSpinsPerRound"]
     base_parts, fs_parts, bonus_parts = [], [], []
-    stop_counts = [np.zeros(len(st), dtype=np.int64) for st in sp.strips["base"]]
+    stop_counts = [np.zeros(length, dtype=np.int64) for length in sp.strip_lens["base"]]
 
     for start in range(0, rounds, CHUNK):
         n = min(CHUNK, rounds - start)
         stops, base_win, awarded = sp.spin("base", n)
         for r, counts in enumerate(stop_counts):
-            counts += np.bincount(stops[:, r], minlength=len(counts))
+            counts += np.bincount(stops[r], minlength=len(counts))
         total_awarded = np.minimum(awarded, max_fs)
         remaining = total_awarded.copy()
         fs_win = np.zeros(n, dtype=np.int64)

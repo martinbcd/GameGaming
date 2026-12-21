@@ -44,16 +44,20 @@ def validate_spec(spec: dict) -> list[str]:
         errors.append("missing SCATTER symbol")
     if spec["rows"] != 3 or spec["reels"] != 5:
         errors.append("grid must be 5x3")
-    for key in ("freeSpinMultiplier", "maxFreeSpinsPerRound", "maxWinMultiplier"):
-        if not _is_count(spec[key]):
-            errors.append(f"{key} must be a non-negative integer")
+    for key in ("freeSpinMultiplier", "maxWinMultiplier"):
+        if not (_is_count(spec[key]) and spec[key] > 0):
+            errors.append(f"{key} must be a positive integer")
+    if not _is_count(spec["maxFreeSpinsPerRound"]):
+        errors.append("maxFreeSpinsPerRound must be a non-negative integer")
     if not spec["allowedBetsPerLine"] or not all(_is_count(b) and b > 0 for b in spec["allowedBetsPerLine"]):
         errors.append("allowedBetsPerLine must be positive integers")
     lines = spec["paylines"]
+    if not lines:
+        errors.append("paylines must not be empty")
     if len({tuple(line) for line in lines}) != len(lines):
         errors.append("duplicate paylines")
     for line in lines:
-        if len(line) != 5 or not all(isinstance(r, int) and 0 <= r <= 2 for r in line):
+        if len(line) != 5 or not all(_is_count(r) and r <= 2 for r in line):
             errors.append(f"invalid payline {line}")
     expected_paytable = {i for i in ids if i != SCATTER}
     if set(spec["paytable"]) != expected_paytable:

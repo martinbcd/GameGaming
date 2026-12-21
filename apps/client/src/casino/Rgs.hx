@@ -31,6 +31,8 @@ typedef RoundResult = {
 }
 
 class Rgs {
+	static final validSymbols:Map<String, Bool> = [for (s in Spec.data.symbols) s.id => true];
+
 	final api:String;
 
 	public function new(api:String) {
@@ -68,16 +70,16 @@ class Rgs {
 	}
 
 	static function checkSpin(s:SpinResult) {
-		check(s != null && isAmount(s.spinWin) && isAmount(s.scatterWin) && Std.isOfType(s.lineWins, Array), "spin");
+		check(s != null && isAmount(s.spinWin) && isAmount(s.scatterWin) && isAmount(s.freeSpinsAwarded) && Std.isOfType(s.lineWins, Array), "spin");
 		check(Std.isOfType(s.grid, Array) && s.grid.length == 5, "grid");
 		for (col in s.grid) {
 			check(Std.isOfType(col, Array) && col.length == 3, "grid column");
 			for (sym in col)
-				check(Lambda.exists(Spec.data.symbols, s -> s.id == sym), "grid symbol");
+				check(Std.isOfType(sym, String) && validSymbols.exists(sym), "grid symbol");
 		}
 		for (w in s.lineWins)
-			check(isAmount(w.payout) && w.lineIndex >= 0 && w.lineIndex < Spec.data.paylines.length && w.count >= 3 && w.count <= 5,
-				"lineWin");
+			check(w != null && isAmount(w.payout) && Std.isOfType(w.lineIndex, Int) && w.lineIndex >= 0 && w.lineIndex < Spec.data.paylines.length
+				&& Std.isOfType(w.count, Int) && w.count >= 3 && w.count <= 5, "lineWin");
 	}
 
 	static inline function isAmount(v:Dynamic)

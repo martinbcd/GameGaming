@@ -49,6 +49,15 @@ class TestMain {
 		final unknown = haxe.Json.parse(haxe.Resource.getString("fixture"));
 		unknown.baseSpin.grid[0][0] = "../evil";
 		throws(() -> Rgs.parseRound(unknown, 5), "unknown symbol");
+		final floatLine = haxe.Json.parse(haxe.Resource.getString("fixture"));
+		floatLine.baseSpin.lineWins[0].lineIndex = 1.5;
+		throws(() -> Rgs.parseRound(floatLine, 5), "float lineIndex");
+		final nullWin = haxe.Json.parse(haxe.Resource.getString("fixture"));
+		nullWin.baseSpin.lineWins[0] = null;
+		throws(() -> Rgs.parseRound(nullWin, 5), "null lineWin");
+		final badFs = haxe.Json.parse(haxe.Resource.getString("fixture"));
+		badFs.baseSpin.freeSpinsAwarded = -1;
+		throws(() -> Rgs.parseRound(badFs, 5), "negative freeSpinsAwarded");
 	}
 
 	static function launchParams() {

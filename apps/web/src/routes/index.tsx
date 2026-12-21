@@ -77,16 +77,41 @@ function Game() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    let cancelled = false
+    const launch = () => {
+      if (cancelled) return
+      if (!window.gaming) {
+        setError('Could not load the launcher')
+        return
+      }
+      window.gaming
+        .include('Game', { gameid: 'classic-5x3', mode: 'demo', api: '/api' })
+        .catch(() => {
+          if (!cancelled) setError('Could not load the game')
+        })
+    }
+
+    // already loaded on an earlier visit to this page
+    if (window.gaming) {
+      launch()
+      return () => {
+        cancelled = true
+      }
+    }
+
     const script = document.createElement('script')
     script.src = '/launcher/launcher.min.js'
-    script.onload = () => {
-      window.gaming
-        ?.include('Game', { gameid: 'classic-5x3', mode: 'demo', api: '/api' })
-        .catch(() => setError('Could not load the game'))
+    script.onload = launch
+    script.onerror = () => {
+      if (!cancelled) setError('Could not load the launcher')
     }
-    script.onerror = () => setError('Could not load the launcher')
     document.body.append(script)
-    return () => script.remove()
+    return () => {
+      cancelled = true
+      script.onload = null
+      script.onerror = null
+      script.remove()
+    }
   }, [])
 
   return (

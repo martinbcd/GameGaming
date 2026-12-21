@@ -8,6 +8,7 @@ typedef SpecData = {
 	version:String,
 	allowedBetsPerLine:Array<Int>,
 	freeSpinMultiplier:Int,
+	maxFreeSpinsPerRound:Int,
 	paylines:Array<Array<Int>>,
 	symbols:Array<{id:String, label:String}>,
 	paytable:DynamicAccess<DynamicAccess<Int>>,

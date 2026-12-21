@@ -21,7 +21,7 @@ import numpy as np
 import scipy
 from scipy.stats import binomtest, chisquare, kstest, norm
 
-from slot_math.exact import exact_rtp, exhaustive, line_ev_by_symbol
+from slot_math.exact import exact_rtp, exhaustive
 from slot_math.simulator import play_rounds
 from slot_math.spec import REPO_ROOT, load_spec
 
@@ -50,8 +50,8 @@ def run(replications: int, rounds: int, seed: int = SEED) -> dict:
     brute = {mode: exhaustive(spec, mode) for mode in ("base", "freeSpins")}
     lines = len(spec["paylines"])
 
-    by_symbol_base = line_ev_by_symbol(spec, spec["reelStrips"]["base"])
-    by_symbol_fs = line_ev_by_symbol(spec, spec["reelStrips"]["freeSpins"])
+    by_symbol_base = ex.base_by_symbol
+    by_symbol_fs = ex.fs_by_symbol
     fs_mult = spec["freeSpinMultiplier"]
     contributions = [
         {
@@ -71,7 +71,9 @@ def run(replications: int, rounds: int, seed: int = SEED) -> dict:
     cursor = 0
     running_sum = 0
     convergence = []
-    sum_x = sum_x2 = 0.0
+    # Chan et al. pairwise update of mean and sum of squared deviations: stable over 1e8 rounds
+    count_done = 0
+    mean = m2 = mean_uncapped = m2_uncapped = 0.0
     hits = bonus = cap_hits = 0
     max_win = 0
     stop_counts = None
@@ -83,10 +85,10 @@ def run(replications: int, rounds: int, seed: int = SEED) -> dict:
         r = play_rounds(spec, rounds, np.random.Generator(np.random.PCG64(child)))
         total = r.total
         x_uncapped = r.uncapped / lines
-        mean, sd = float(x_uncapped.mean()), float(x_uncapped.std(ddof=1))
-        half = 1.959964 * sd / np.sqrt(rounds)
-        z_rep = (mean - exact) / (sd / np.sqrt(rounds))
-        reps.append({"mean": mean, "z": z_rep, "covers": bool(abs(mean - exact) <= half)})
+        mean_u, sd_u = float(x_uncapped.mean()), float(x_uncapped.std(ddof=1))
+        half = 1.959964 * sd_u / np.sqrt(rounds)
+        z_rep = (mean_u - exact) / (sd_u / np.sqrt(rounds))
+        reps.append({"mean": mean_u, "z": z_rep, "covers": bool(abs(mean_u - exact) <= half)})
 
         cums = np.cumsum(total)
         while checkpoints and checkpoints[0] <= cursor + rounds:
@@ -96,8 +98,16 @@ def run(replications: int, rounds: int, seed: int = SEED) -> dict:
         running_sum += int(cums[-1])
 
         x = total / lines
-        sum_x += float(x.sum())
-        sum_x2 += float((x * x).sum())
+        rep_mean = float(x.mean())
+        rep_ss = float(((x - rep_mean) ** 2).sum())
+        rep_ss_u = float(((x_uncapped - mean_u) ** 2).sum())
+        new_count = count_done + rounds
+        delta, delta_u = rep_mean - mean, mean_u - mean_uncapped
+        mean += delta * rounds / new_count
+        m2 += rep_ss + delta * delta * count_done * rounds / new_count
+        mean_uncapped += delta_u * rounds / new_count
+        m2_uncapped += rep_ss_u + delta_u * delta_u * count_done * rounds / new_count
+        count_done = new_count
         hits += int((total > 0).sum())
         bonus += int(r.bonus.sum())
         cap_hits += int((r.uncapped >= r.cap).sum())
@@ -114,13 +124,14 @@ def run(replications: int, rounds: int, seed: int = SEED) -> dict:
         bucket = np.where(total == 0, 0, 1 + np.searchsorted(np.array(EDGES) * lines, total, side="right"))
         bucket_count += np.bincount(bucket, minlength=bucket_count.size)
         bucket_win += np.bincount(bucket, weights=total, minlength=bucket_win.size).astype(np.int64)
-        print(f"replication {i + 1}/{replications}: RTP {mean:.5f}", flush=True)
+        print(f"replication {i + 1}/{replications}: RTP {mean_u:.5f}", flush=True)
 
     n = total_rounds
-    mean = sum_x / n
-    sd = float(np.sqrt((sum_x2 - n * mean * mean) / (n - 1)))
+    sd = float(np.sqrt(m2 / (n - 1))) if n > 1 else 0.0
     se = sd / np.sqrt(n)
-    z = (mean - exact) / se
+    # exact RTP is uncapped, so test it against the uncapped mean (equal to the capped one while capHits is 0)
+    se_uncapped = float(np.sqrt(m2_uncapped / (n - 1))) / np.sqrt(n) if n > 1 else 0.0
+    z = (mean_uncapped - exact) / se_uncapped if se_uncapped > 0 else 0.0
     covered = sum(rep["covers"] for rep in reps)
     cov_ci = binomtest(covered, replications, 0.95).proportion_ci(0.95)
     cdf = np.cumsum(win_counts) / n

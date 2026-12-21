@@ -1,11 +1,15 @@
 FROM haxe:4.3.7-bookworm AS client
 # node runs the basisu KTX2 encoder (WASI build); same pinned image as the web stages
 COPY --from=node:26-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+# libraries first, in their own layer, so editing client sources does not re-download them
+WORKDIR /repo/apps/client
+COPY apps/client/install-libs.sh ./
+RUN bash install-libs.sh
 WORKDIR /repo
 COPY packages/slot-engine/specs/ packages/slot-engine/specs/
 COPY apps/client/ apps/client/
 WORKDIR /repo/apps/client
-RUN bash install-libs.sh && haxe test.hxml && bash package.sh
+RUN haxe test.hxml && bash package.sh
 
 FROM node:26-bookworm-slim AS deps
 WORKDIR /repo

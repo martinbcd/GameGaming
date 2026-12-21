@@ -109,7 +109,12 @@ export function evaluateSpin(
     )
     if (win) lineWins.push(win)
   })
-  const scatterCount = grid.flat().filter((s) => s === SCATTER).length
+  let scatterCount = 0
+  for (const col of grid) {
+    for (const sym of col) {
+      if (sym === SCATTER) scatterCount++
+    }
+  }
   const scatterPay =
     scatterCount >= 3
       ? spec.scatterPayouts[String(scatterCount) as Size]

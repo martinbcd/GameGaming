@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
 // dark-mode categorical slots 1-3, validated against the card surface #0f172a
@@ -9,6 +9,8 @@ const INK2 = '#94a3b8'
 
 export const pct = (x: number, digits = 2) => (x * 100).toFixed(digits) + '%'
 export const int = (n: number) => n.toLocaleString('en-US')
+// two-sided 95% normal quantile
+export const Z_95 = 1.959964
 // SVG coordinates are rounded so the server render and the browser agree to the digit (no hydration mismatch)
 const r1 = (v: number) => Math.round(v * 10) / 10
 
@@ -40,6 +42,7 @@ export function RtpBar({
 }) {
   const total = parts.reduce((s, p) => s + p.value, 0)
   const [hover, setHover] = useState<number | null>(null)
+  if (total <= 0) return null
   return (
     <figure className="relative">
       <div
@@ -111,44 +114,56 @@ export function ConvergenceChart({
   sd: number
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const x0 = Math.log10(points[0].rounds)
-  const x1 = Math.log10(points[points.length - 1].rounds)
-  const rtps = points.map((q) => q.rtp)
-  const step = 0.05
-  const y0 = Math.floor((Math.min(...rtps, exact - 0.02) - 0.005) / step) * step
-  const y1 = Math.ceil((Math.max(...rtps, exact + 0.02) + 0.005) / step) * step
-  const sx = (n: number) =>
-    r1(M.left + ((Math.log10(n) - x0) / (x1 - x0)) * (W - M.left - M.right))
-  const sy = (v: number) =>
-    r1(M.top + ((y1 - v) / (y1 - y0)) * (H - M.top - M.bottom))
-  const clampY = (v: number) => sy(Math.min(y1, Math.max(y0, v)))
-  const band = (n: number) => (1.959964 * sd) / Math.sqrt(n)
-  const ns = Array.from(
-    { length: 81 },
-    (_, i) => 10 ** (x0 + ((x1 - x0) * i) / 80),
-  )
-  const bandPath =
-    ns
-      .map((n, i) => (i ? 'L' : 'M') + sx(n) + ',' + clampY(exact + band(n)))
-      .join('') +
-    ns
-      .slice()
-      .reverse()
-      .map((n) => 'L' + sx(n) + ',' + clampY(exact - band(n)))
-      .join('') +
-    'Z'
-  const yTicks: Array<number> = []
-  for (let v = y0; v <= y1 + 1e-9; v += step) yTicks.push(v)
-  const xTicks = []
-  for (let e = Math.ceil(x0); e <= x1; e++) xTicks.push(e)
+  const clipId = useId()
+  // static geometry: recomputed when the data changes, not on every hover
+  const g = useMemo(() => {
+    if (points.length < 2) return null
+    const x0 = Math.log10(points[0].rounds)
+    const x1 = Math.log10(points[points.length - 1].rounds)
+    const rtps = points.map((q) => q.rtp)
+    const step = 0.05
+    const y0 =
+      Math.floor((Math.min(...rtps, exact - 0.02) - 0.005) / step) * step
+    const y1 =
+      Math.ceil((Math.max(...rtps, exact + 0.02) + 0.005) / step) * step
+    const sx = (n: number) =>
+      r1(M.left + ((Math.log10(n) - x0) / (x1 - x0)) * (W - M.left - M.right))
+    const sy = (v: number) =>
+      r1(M.top + ((y1 - v) / (y1 - y0)) * (H - M.top - M.bottom))
+    const clampY = (v: number) => sy(Math.min(y1, Math.max(y0, v)))
+    const band = (n: number) => (Z_95 * sd) / Math.sqrt(n)
+    const ns = Array.from(
+      { length: 81 },
+      (_, i) => 10 ** (x0 + ((x1 - x0) * i) / 80),
+    )
+    const bandPath =
+      ns
+        .map((n, i) => (i ? 'L' : 'M') + sx(n) + ',' + clampY(exact + band(n)))
+        .join('') +
+      ns
+        .slice()
+        .reverse()
+        .map((n) => 'L' + sx(n) + ',' + clampY(exact - band(n)))
+        .join('') +
+      'Z'
+    const yTicks: Array<number> = []
+    for (let v = y0; v <= y1 + 1e-9; v += step) yTicks.push(v)
+    const xTicks = []
+    for (let e = Math.ceil(x0); e <= x1; e++) xTicks.push(e)
+    const pointXs = points.map((q) => sx(q.rounds))
+    const line = points.map((q, i) => pointXs[i] + ',' + sy(q.rtp)).join(' ')
+    return { sx, sy, clampY, band, bandPath, yTicks, xTicks, pointXs, line }
+  }, [points, exact, sd])
+  if (!g) return null
+  const { sx, sy, clampY, band, bandPath, yTicks, xTicks, pointXs, line } = g
 
   function onMove(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect()
+    if (box.width === 0) return
     const px = ((e.clientX - box.left) / box.width) * W
     let best = 0
-    points.forEach((p, i) => {
-      if (Math.abs(sx(p.rounds) - px) < Math.abs(sx(points[best].rounds) - px))
-        best = i
+    pointXs.forEach((x, i) => {
+      if (Math.abs(x - px) < Math.abs(pointXs[best] - px)) best = i
     })
     setActive(best)
   }
@@ -191,7 +206,7 @@ export function ConvergenceChart({
         onBlur={() => setActive(null)}
       >
         <defs>
-          <clipPath id="plot">
+          <clipPath id={clipId}>
             <rect
               x={M.left}
               y={M.top}
@@ -250,7 +265,7 @@ export function ConvergenceChart({
           y2={H - M.bottom}
           stroke={AXIS}
         />
-        <g clipPath="url(#plot)">
+        <g clipPath={'url(#' + clipId + ')'}>
           <path d={bandPath} fill={SERIES[0]} opacity={0.1} />
           <line
             x1={M.left}
@@ -262,7 +277,7 @@ export function ConvergenceChart({
             strokeDasharray="6 4"
           />
           <polyline
-            points={points.map((q) => sx(q.rounds) + ',' + sy(q.rtp)).join(' ')}
+            points={line}
             fill="none"
             stroke={SERIES[0]}
             strokeWidth={2}
@@ -331,32 +346,49 @@ export function ReplicationPlot({
 }) {
   const [active, setActive] = useState<number | null>(null)
   const RW = 640
-  const binW = se / 2
-  const lo = exact - 4 * se
-  const hi = exact + 4 * se
   const r = 4.5
   const gap = 2 * r + 2
-  const base = 200
-  const bins = new Map<number, number>()
-  const dots = means.map((m, i) => {
-    const b = Math.round((m - exact) / binW)
-    const k = bins.get(b) ?? 0
-    bins.set(b, k + 1)
-    return { i, m, b, k }
-  })
-  const RH = Math.max(base + 40, 40 + Math.max(...bins.values()) * gap + 30)
-  const y0 = RH - 40
-  const sx = (v: number) => r1(20 + ((v - lo) / (hi - lo)) * (RW - 40))
-  // expected dots per bin = n * binW * pdf
-  const curve = Array.from({ length: 121 }, (_, j) => {
-    const v = lo + ((hi - lo) * j) / 120
-    const z = (v - exact) / se
-    const count =
-      (means.length * binW * Math.exp((-z * z) / 2)) /
-      (se * Math.sqrt(2 * Math.PI))
-    return (j ? 'L' : 'M') + sx(v) + ',' + r1(y0 - r - (count - 0.5) * gap)
-  }).join('')
-  const ticks = [-3, -2, -1, 0, 1, 2, 3].map((k) => exact + k * se)
+  // static geometry: recomputed when the data changes, not on every hover
+  const g = useMemo(() => {
+    if (means.length === 0 || se <= 0) return null
+    const binW = se / 2
+    const lo = exact - 4 * se
+    const hi = exact + 4 * se
+    const base = 200
+    const bins = new Map<number, number>()
+    const dots = means.map((m, i) => {
+      const b = Math.round((m - exact) / binW)
+      const k = bins.get(b) ?? 0
+      bins.set(b, k + 1)
+      return { i, m, b, k }
+    })
+    const RH = Math.max(base + 40, 40 + Math.max(...bins.values()) * gap + 30)
+    const y0 = RH - 40
+    const sx = (v: number) => r1(20 + ((v - lo) / (hi - lo)) * (RW - 40))
+    // expected dots per bin = n * binW * pdf
+    const curve = Array.from({ length: 121 }, (_, j) => {
+      const v = lo + ((hi - lo) * j) / 120
+      const z = (v - exact) / se
+      const count =
+        (means.length * binW * Math.exp((-z * z) / 2)) /
+        (se * Math.sqrt(2 * Math.PI))
+      return (j ? 'L' : 'M') + sx(v) + ',' + r1(y0 - r - (count - 0.5) * gap)
+    }).join('')
+    const ticks = [-3, -2, -1, 0, 1, 2, 3].map((k) => exact + k * se)
+    return {
+      binW,
+      dots,
+      RH,
+      y0,
+      sx,
+      curve,
+      ticks,
+      minMean: Math.min(...means),
+      maxMean: Math.max(...means),
+    }
+  }, [means, exact, se])
+  if (!g) return null
+  const { binW, dots, RH, y0, sx, curve, ticks, minMean, maxMean } = g
   const a = active === null ? null : dots[active]
   return (
     <div className="relative">
@@ -367,9 +399,9 @@ export function ReplicationPlot({
         aria-label={
           means.length +
           ' replication means between ' +
-          pct(Math.min(...means), 2) +
+          pct(minMean, 2) +
           ' and ' +
-          pct(Math.max(...means), 2) +
+          pct(maxMean, 2) +
           ', centred on the exact RTP ' +
           pct(exact, 3)
         }

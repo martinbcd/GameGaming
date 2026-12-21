@@ -19,24 +19,32 @@ permissions:
   contents: read
 
 jobs:
-  gate:
+  # one job, so the runtime build reuses the client, deps and build layers of the gate build
+  web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Format, lint, typecheck, test (Docker gate stage)
         run: docker build -f apps/web/Dockerfile --target gate .
-
-  runtime:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - run: docker build -f apps/web/Dockerfile --target runtime -t gaming-web:ci .
+      - name: Build runtime image
+        run: docker build -f apps/web/Dockerfile --target runtime -t gaming-web:ci .
       - name: Smoke check
         run: |
           docker run -d --name web -p 8080:8080 gaming-web:ci
+          trap 'docker rm -f web >/dev/null 2>&1 || true' EXIT
+          healthy=0
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:8080/api/health && exit 0
+            if curl -fsS http://127.0.0.1:8080/api/health; then
+              healthy=1
+              break
+            fi
             sleep 1
           done
-          docker logs web
-          exit 1
+          if [ "$healthy" -ne 1 ]; then
+            docker logs web
+            exit 1
+          fi
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"betPerLine":5}' http://127.0.0.1:8080/api/spin | grep -q '"specId":"classic-5x3"'
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"betPerLine":999}' http://127.0.0.1:8080/api/spin)
+          [ "$status" = "400" ]
+          curl -fsS http://127.0.0.1:8080/games/classic-5x3/version.json | grep -q '"version"'

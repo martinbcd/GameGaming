@@ -6,6 +6,7 @@ import {
   ReplicationPlot,
   RtpBar,
   SERIES,
+  Z_95,
   int,
   pct,
 } from '#/components/MathCharts'
@@ -24,6 +25,9 @@ const REP_SE = sim.stdDev / Math.sqrt(sim.roundsPerReplication)
 const baseLens = SPEC.reelStrips.base.map((s) => s.length)
 const fsLens = SPEC.reelStrips.freeSpins.map((s) => s.length)
 const symbolCount = SPEC.symbols.length
+const scatterSpins = (['3', '4', '5'] as const)
+  .map((k) => SPEC.scatterPayouts[k].freeSpins)
+  .join(' / ')
 
 function Section({
   id,
@@ -193,9 +197,9 @@ function About() {
               }
             />
             <Stat
-              label="RTP (100M rounds)"
+              label={'RTP (' + int(sim.rounds / 1e6) + 'M rounds)'}
               value={pct(sim.rtp, 3)}
-              note={'95% CI ±' + pct(1.959964 * sim.standardError, 3)}
+              note={'95% CI ±' + pct(Z_95 * sim.standardError, 3)}
             />
             <Stat
               label="Hit frequency"
@@ -231,7 +235,7 @@ function About() {
             />
             <Stat
               label="Free spins"
-              value="10 / 15 / 20"
+              value={scatterSpins}
               note={
                 SPEC.freeSpinMultiplier +
                 '× line wins, retriggers to ' +
@@ -498,7 +502,7 @@ function About() {
                       <td className="py-1">{int(c.rounds)}</td>
                       <td className="py-1 text-right">{pct(c.rtp, 3)}</td>
                       <td className="py-1 text-right">
-                        ±{pct((1.959964 * sim.stdDev) / Math.sqrt(c.rounds), 3)}
+                        ±{pct((Z_95 * sim.stdDev) / Math.sqrt(c.rounds), 3)}
                       </td>
                     </tr>
                   ))}
@@ -521,9 +525,9 @@ function About() {
             <ul className="mt-3 space-y-1 text-sm">
               <li>
                 <strong>Coverage:</strong> {covered} of {sim.replications} 95%
-                confidence intervals contain the exact RTP (expected 95;
-                binomial 95% range {pct(reps.coverageCi[0], 0)}–
-                {pct(reps.coverageCi[1], 0)}).
+                confidence intervals contain the exact RTP (expected{' '}
+                {Math.round(0.95 * sim.replications)}; binomial 95% range{' '}
+                {pct(reps.coverageCi[0], 0)}–{pct(reps.coverageCi[1], 0)}).
               </li>
               <li>
                 <strong>Normality:</strong> Kolmogorov–Smirnov test of the{' '}

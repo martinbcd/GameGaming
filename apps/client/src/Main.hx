@@ -24,6 +24,7 @@ class Main extends hxd.App {
 	var state:GameState = Idle;
 	var error:Null<String>;
 	var freeSpin:Null<{current:Int, total:Int}>;
+	var awardedFreeSpins = 0; // free spins revealed so far, so retriggers are not spoiled before they land
 	var grid:Array<Array<String>>;
 	var roundWin = 0;
 	var animate = true;
@@ -47,7 +48,7 @@ class Main extends hxd.App {
 		frame.drawRect(x0 - 20, y0 - 20, 5 * ReelView.CELL + 40, 3 * ReelView.CELL + 40);
 		frame.endFill();
 
-		// same opening screen as the React page: base strips at stops 0, 5, 10, 15, 20
+		// initial reel positions: base strips at stops 0, 5, 10, 15, 20
 		grid = [
 			for (r in 0...5) {
 				final strip = spec.reelStrips.base[r];
@@ -114,9 +115,10 @@ class Main extends hxd.App {
 			playSpin(round.baseSpin, () -> {
 				if (round.freeSpins.length == 0)
 					return finishRound(round);
+				awardedFreeSpins = Std.int(Math.min(round.baseSpin.freeSpinsAwarded, spec.maxFreeSpinsPerRound));
 				sfx(hxd.Res.sfx.freespins);
 				wins.clear();
-				wins.showBanner(round.freeSpins.length + " FREE SPINS", animate ? 1.5 : 0.5, () -> playFreeSpin(round, 0));
+				wins.showBanner(awardedFreeSpins + " FREE SPINS", animate ? 1.5 : 0.5, () -> playFreeSpin(round, 0));
 			});
 		}, e -> {
 			// the round never resolved: give the stake back
@@ -133,13 +135,26 @@ class Main extends hxd.App {
 	function playFreeSpin(round:RoundResult, i:Int) {
 		if (i == round.freeSpins.length)
 			return finishRound(round);
-		freeSpin = {current: i + 1, total: round.freeSpins.length};
+		final s = round.freeSpins[i];
+		freeSpin = {current: i + 1, total: awardedFreeSpins};
 		renderUi();
 		wins.clear();
 		if (animate)
 			for (r in 0...5)
 				reels[r].start(spec.reelStrips.freeSpins[r]);
-		playSpin(round.freeSpins[i], () -> playFreeSpin(round, i + 1));
+		playSpin(s, () -> {
+			// same cap rule as playRound in the engine
+			final added = Std.int(Math.min(s.freeSpinsAwarded, spec.maxFreeSpinsPerRound - awardedFreeSpins));
+			if (added > 0 && i + 1 < round.freeSpins.length) {
+				awardedFreeSpins += added;
+				freeSpin = {current: i + 1, total: awardedFreeSpins};
+				renderUi();
+				sfx(hxd.Res.sfx.freespins);
+				wins.clear();
+				wins.showBanner('+$added FREE SPINS', animate ? 1.5 : 0.5, () -> playFreeSpin(round, i + 1));
+			} else
+				playFreeSpin(round, i + 1);
+		});
 	}
 
 	/** Lands the reels on the server's grid, shows its wins, then calls done. **/
@@ -172,6 +187,7 @@ class Main extends hxd.App {
 			wins.countTo(round.totalWin, false);
 		wallet.settle(round.totalWin);
 		freeSpin = null;
+		awardedFreeSpins = 0;
 		state = Idle;
 		renderUi();
 	}

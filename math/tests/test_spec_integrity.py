@@ -46,3 +46,22 @@ def test_rejects_out_of_range_payline():
     bad = copy.deepcopy(SPEC)
     bad["paylines"][0] = [3, 1, 1, 1, 1]
     assert validate_spec(bad)
+
+
+def test_rejects_bool_in_payline():
+    bad = copy.deepcopy(SPEC)
+    bad["paylines"][0] = [True, 1, 1, 1, 1]
+    assert validate_spec(bad)
+
+
+def test_rejects_empty_paylines():
+    bad = copy.deepcopy(SPEC)
+    bad["paylines"] = []
+    assert validate_spec(bad)
+
+
+@pytest.mark.parametrize("key", ["freeSpinMultiplier", "maxWinMultiplier"])
+def test_rejects_zero_positive_multipliers(key):
+    bad = copy.deepcopy(SPEC)
+    bad[key] = 0
+    assert validate_spec(bad)

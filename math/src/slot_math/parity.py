@@ -10,7 +10,6 @@ from slot_math.evaluator import play_round, stop_queue
 from slot_math.spec import REPO_ROOT, SCATTER, WILD
 
 PARITY_CLI = REPO_ROOT / "packages" / "slot-engine" / "dist" / "parity-cli.mjs"
-FREE_SPIN_TUPLES = 50  # enough for a fully retriggered bonus, so the queue never runs dry
 
 
 def _stop_showing(strip: list[str], symbol: str, row: int) -> int:
@@ -29,6 +28,7 @@ def _scatters(strips: list[list[str]], k: int) -> list[int]:
 def edge_cases(spec: dict) -> list[dict]:
     base, fs = spec["reelStrips"]["base"], spec["reelStrips"]["freeSpins"]
     bet = spec["allowedBetsPerLine"][0]
+    max_fs = spec["maxFreeSpinsPerRound"]  # enough for a fully retriggered bonus, so the queue never runs dry
     wild_row1 = [_stop_showing(st, WILD, 1) for st in base]
     fs_wild_block = [next(i for i in range(len(st)) if st[i : i + 3] == [WILD] * 3) for st in fs]
     cases = [
@@ -36,10 +36,10 @@ def edge_cases(spec: dict) -> list[dict]:
         {"baseStops": wild_row1},
         {"baseStops": [*wild_row1[:4], _stop_showing(base[4], "SEVEN", 1)]},
         *({"baseStops": _scatters(base, k)} for k in (3, 4, 5)),
-        {"baseStops": _scatters(base, 5), "freeSpinStops": [_scatters(fs, 5)] * FREE_SPIN_TUPLES},
-        {"baseStops": _scatters(base, 3), "freeSpinStops": [fs_wild_block] * FREE_SPIN_TUPLES},
+        {"baseStops": _scatters(base, 5), "freeSpinStops": [_scatters(fs, 5)] * max_fs},
+        {"baseStops": _scatters(base, 3), "freeSpinStops": [fs_wild_block] * max_fs},
     ]
-    filler = [[0] * 5] * FREE_SPIN_TUPLES  # scatter cases trigger free spins too
+    filler = [[0] * 5] * max_fs  # scatter cases trigger free spins too
     return [{"betPerLine": bet, "freeSpinStops": filler, **c} for c in cases]
 
 
@@ -48,11 +48,12 @@ def random_cases(spec: dict, rounds: int = 10_000, seed: int = 12345) -> list[di
     base_len = np.array([len(st) for st in spec["reelStrips"]["base"]])
     fs_len = np.array([len(st) for st in spec["reelStrips"]["freeSpins"]])
     bets = spec["allowedBetsPerLine"]
+    max_fs = spec["maxFreeSpinsPerRound"]
     return [
         {
             "betPerLine": int(bets[rng.integers(len(bets))]),
             "baseStops": rng.integers(0, base_len).tolist(),
-            "freeSpinStops": rng.integers(0, fs_len, size=(FREE_SPIN_TUPLES, 5)).tolist(),
+            "freeSpinStops": rng.integers(0, fs_len, size=(max_fs, 5)).tolist(),
         }
         for _ in range(rounds)
     ]

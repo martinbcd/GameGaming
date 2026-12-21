@@ -12,11 +12,12 @@ class Launcher {
 	static final SEGMENT = ~/^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 	@:keep @:expose("gaming.include")
-	static function include(iframeId:String, params:haxe.DynamicAccess<String>):Promise<Void> {
-		final frame:js.html.IFrameElement = cast Browser.document.getElementById(iframeId);
-		final gameId = params.get("gameid");
-		if (frame == null || gameId == null || !SEGMENT.match(gameId))
+	static function include(iframeId:String, params:Null<haxe.DynamicAccess<String>>):Promise<Void> {
+		final el = Browser.document.getElementById(iframeId);
+		final gameId = params != null ? params.get("gameid") : null;
+		if (!Std.isOfType(el, js.html.IFrameElement) || gameId == null || !SEGMENT.match(gameId))
 			return Promise.reject(new js.lib.Error("gaming.include: unknown iframe or bad gameid"));
+		final frame:js.html.IFrameElement = cast el;
 		final base = '/games/$gameId/';
 		return Browser.window.fetch(base + "version.json?" + Date.now().getTime()).then(res -> {
 			if (!res.ok)

@@ -16,6 +16,7 @@ class ReelView extends h2d.Object {
 	var landing:Null<Array<String>>;
 	var onLanded:Null<() -> Void>;
 	var bounce = true;
+	var bounceId = 0; // a new spin cancels the previous landing bounce
 
 	public function new(parent:h2d.Object, column:Array<String>, tileFor:String->h2d.Tile) {
 		super(parent);
@@ -31,6 +32,8 @@ class ReelView extends h2d.Object {
 		return tiles[row + 1];
 
 	public function setSymbols(column:Array<String>) {
+		bounceId++;
+		inner.y = 0;
 		for (r in 0...3)
 			tiles[r + 1].tile = tileFor(column[r]);
 		spinning = false;
@@ -39,6 +42,8 @@ class ReelView extends h2d.Object {
 	}
 
 	public function start(strip:Array<String>) {
+		bounceId++;
+		inner.y = 0;
 		this.strip = strip;
 		stripPos = Std.random(strip.length);
 		landing = null;
@@ -74,8 +79,10 @@ class ReelView extends h2d.Object {
 		spinning = false;
 		offset = 0;
 		layout();
-		if (bounce)
-			Tween.to(0.25, k -> inner.y = 36 * (1 - k), Tween.easeOutBack);
+		if (bounce) {
+			final id = ++bounceId;
+			Tween.to(0.25, k -> if (id == bounceId) inner.y = 36 * (1 - k), Tween.easeOutBack);
+		}
 		final done = onLanded;
 		onLanded = null;
 		if (done != null)

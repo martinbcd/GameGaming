@@ -25,6 +25,8 @@ class Tween {
 		to(duration, _ -> {}, null, done);
 
 	public static function update(dt:Float) {
+		if (active.length == 0)
+			return;
 		for (t in active.copy()) {
 			t.time += dt;
 			final k = t.duration <= 0 ? 1 : Math.min(1, t.time / t.duration);

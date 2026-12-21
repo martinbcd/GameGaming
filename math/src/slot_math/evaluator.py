@@ -156,20 +156,28 @@ def _awarded(spec: dict, k: int) -> int:
     return spec["scatterPayouts"][str(k)]["freeSpins"] if k >= 3 else 0
 
 
-def expected_free_spins(spec: dict, p_fs: np.ndarray, awarded_by_base: int) -> float:
+def _expected_free_spins_table(spec: dict, p_fs: np.ndarray) -> np.ndarray:
     """E[u][n]: expected free spins still to play with u awarded so far and n remaining (n <= u <= C)."""
     cap = spec["maxFreeSpinsPerRound"]
     e = np.zeros((cap + 1, cap + 1))
     e[cap] = np.arange(cap + 1)
+    p_no_retrigger = float(p_fs[:3].sum())
+    retriggers = [(float(p_fs[k]), _awarded(spec, k)) for k in range(3, 6)]
     for u in range(cap - 1, -1, -1):
+        rem_cap = cap - u
         for n in range(1, u + 1):
-            total = 1.0
-            for k in range(6):
-                added = min(_awarded(spec, k), cap - u)
-                total += p_fs[k] * e[u + added][n - 1 + added]
+            total = 1.0 + p_no_retrigger * e[u][n - 1]
+            for prob, award in retriggers:
+                added = min(award, rem_cap)
+                total += prob * e[u + added][n - 1 + added]
             e[u][n] = total
-    start = min(awarded_by_base, cap)
-    return float(e[start][start])
+    return e
+
+
+def expected_free_spins(spec: dict, p_fs: np.ndarray, awarded_by_base: int) -> float:
+    """Expected free spins played in a bonus that starts with awarded_by_base spins."""
+    start = min(awarded_by_base, spec["maxFreeSpinsPerRound"])
+    return float(_expected_free_spins_table(spec, p_fs)[start][start])
 
 
 @dataclass(frozen=True)
@@ -208,7 +216,9 @@ def analytical_rtp(spec: dict) -> AnalyticalRtp:
         # n_lines lines each paying ev_line * betPerLine, over totalBet = n_lines * betPerLine
         out[mode] = (ev_line * line_mult, float(scatter_ev), dist)
     base_dist, fs_dist = out["base"][2], out["freeSpins"][2]
-    n_fs = sum(base_dist[k] * expected_free_spins(spec, fs_dist, _awarded(spec, k)) for k in range(3, 6))
+    fs_table = _expected_free_spins_table(spec, fs_dist)
+    cap = spec["maxFreeSpinsPerRound"]
+    n_fs = sum(base_dist[k] * fs_table[min(_awarded(spec, k), cap)][min(_awarded(spec, k), cap)] for k in range(3, 6))
     return AnalyticalRtp(
         base_lines=out["base"][0],
         base_scatter=out["base"][1],
