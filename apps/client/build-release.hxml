@@ -1,0 +1,3 @@
+build.hxml
+-D no-traces
+-D js-es=6

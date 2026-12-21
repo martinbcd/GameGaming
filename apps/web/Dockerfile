@@ -1,3 +1,10 @@
+FROM haxe:4.3.7-bookworm AS client
+WORKDIR /repo
+COPY packages/slot-engine/specs/ packages/slot-engine/specs/
+COPY apps/client/ apps/client/
+WORKDIR /repo/apps/client
+RUN bash install-libs.sh && haxe test.hxml && bash package.sh
+
 FROM node:26-bookworm-slim AS deps
 WORKDIR /repo
 RUN npm install --global corepack@0.36.0 && corepack enable
@@ -10,6 +17,8 @@ RUN pnpm run build:packages
 
 FROM deps AS build
 COPY apps/web/ apps/web/
+COPY --from=client /repo/apps/web/public/games apps/web/public/games
+COPY --from=client /repo/apps/web/public/launcher apps/web/public/launcher
 WORKDIR /repo/apps/web
 RUN pnpm build
 

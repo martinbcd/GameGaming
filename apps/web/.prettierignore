@@ -3,3 +3,5 @@
 .tanstack
 dist
 src/routeTree.gen.ts
+public/games
+public/launcher

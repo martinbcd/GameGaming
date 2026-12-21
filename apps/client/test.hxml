@@ -1,0 +1,7 @@
+# Contract and wallet tests, no browser needed: haxe test.hxml
+-cp src
+-cp test
+-main TestMain
+--resource ../../packages/slot-engine/specs/classic-5x3.v1.json@spec
+--resource test/round.fixture.json@fixture
+--interp

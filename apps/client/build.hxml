@@ -1,0 +1,7 @@
+-cp src
+-lib heaps
+-main Main
+-js bin/main.js
+-D resourcesPath=res
+-dce full
+--resource ../../packages/slot-engine/specs/classic-5x3.v1.json@spec

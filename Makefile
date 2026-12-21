@@ -7,15 +7,18 @@ endif
 
 WEB_PORT ?= 3000
 
-.PHONY: help dev test math report up-web down health
+.PHONY: help client dev test math report up-web down health
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
 
-dev: ## Run the web app in dev mode
+client: ## Build the Haxe client into apps/web/public
+	cd apps/client && bash install-libs.sh && haxe test.hxml && bash package.sh
+
+dev: client ## Run the web app in dev mode
 	pnpm run dev
 
-test: ## Build (generates the route tree), then check, lint, typecheck and test all TS workspaces
+test: client ## Build (generates the route tree), then check, lint, typecheck and test all TS workspaces
 	pnpm run build:packages && pnpm --filter @gaming/web build && pnpm run check && pnpm run lint && pnpm run typecheck && pnpm run test
 
 math: ## Lint and test the Python math suite

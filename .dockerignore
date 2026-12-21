@@ -8,6 +8,10 @@
 **/.tanstack
 **/*.log
 **/*.gen.ts
+**/.haxelib
+apps/client/bin
+apps/web/public/games
+apps/web/public/launcher
 .git
 .vscode
 .github

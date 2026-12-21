@@ -11,6 +11,10 @@ math/.ruff_cache/
 **/__pycache__/
 infra/**/.terraform/
 infra/**/*.tfstate*
+apps/client/.haxelib/
+apps/client/bin/
+apps/web/public/games/
+apps/web/public/launcher/
 .env
 .env.*
 !.env.example

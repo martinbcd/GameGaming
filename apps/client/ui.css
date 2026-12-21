@@ -1,0 +1,113 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0d1f;
+  color: #f7fafc;
+  font-family: system-ui, sans-serif;
+}
+
+#GameWrapper {
+  position: fixed;
+  inset: 0;
+}
+
+/* sits over the canvas; only the controls take clicks */
+.UiContainer {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.UiContainer > * {
+  pointer-events: auto;
+}
+
+.FreeSpins {
+  color: #d6bcfa;
+  font-weight: 600;
+}
+
+.Error {
+  margin: 0;
+  color: #feb2b2;
+}
+
+.Bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.6);
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: #2d3748;
+  border: 1px solid #4a5568;
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid #f6e05e;
+  outline-offset: 2px;
+}
+
+.Spin {
+  padding: 0.6rem 2rem;
+  border: 0;
+  background: #ecc94b;
+  color: #1a202c;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+[aria-pressed='true'] {
+  background: #9b2c2c;
+}
+
+a {
+  color: #90cdf4;
+}
+
+.Paytable {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  max-width: 22rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 0.8);
+  font-size: 0.875rem;
+}
+
+.Paytable summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.Paytable table {
+  width: 100%;
+  text-align: left;
+}

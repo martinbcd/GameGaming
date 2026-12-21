@@ -1,0 +1,6 @@
+-cp src
+launcher.Launcher
+-js bin/launcher.min.js
+-dce full
+-D no-traces
+-D js-es=6

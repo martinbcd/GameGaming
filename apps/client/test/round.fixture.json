@@ -1,0 +1,529 @@
+{
+  "specId": "classic-5x3",
+  "specVersion": "1.0.0",
+  "betPerLine": 5,
+  "totalBet": 100,
+  "totalWin": 2350,
+  "capped": false,
+  "baseSpin": {
+    "mode": "base",
+    "stops": [
+      6,
+      18,
+      17,
+      13,
+      28
+    ],
+    "grid": [
+      [
+        "SEVEN",
+        "WILD",
+        "10"
+      ],
+      [
+        "K",
+        "SCATTER",
+        "GEM"
+      ],
+      [
+        "K",
+        "SCATTER",
+        "GEM"
+      ],
+      [
+        "SEVEN",
+        "10",
+        "SCATTER"
+      ],
+      [
+        "J",
+        "Q",
+        "K"
+      ]
+    ],
+    "lineWins": [
+      {
+        "lineIndex": 7,
+        "symbol": "K",
+        "count": 3,
+        "payout": 75
+      },
+      {
+        "lineIndex": 8,
+        "symbol": "GEM",
+        "count": 3,
+        "payout": 125
+      }
+    ],
+    "scatterCount": 3,
+    "scatterWin": 200,
+    "freeSpinsAwarded": 10,
+    "spinWin": 400
+  },
+  "freeSpins": [
+    {
+      "mode": "freeSpins",
+      "stops": [
+        29,
+        30,
+        7,
+        8,
+        20
+      ],
+      "grid": [
+        [
+          "BELL",
+          "SCATTER",
+          "10"
+        ],
+        [
+          "SCATTER",
+          "10",
+          "J"
+        ],
+        [
+          "GEM",
+          "BELL",
+          "SEVEN"
+        ],
+        [
+          "BELL",
+          "SEVEN",
+          "10"
+        ],
+        [
+          "Q",
+          "K",
+          "GEM"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 2,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        2,
+        21,
+        7,
+        24,
+        18
+      ],
+      "grid": [
+        [
+          "WILD",
+          "10",
+          "J"
+        ],
+        [
+          "K",
+          "GEM",
+          "BELL"
+        ],
+        [
+          "GEM",
+          "BELL",
+          "SEVEN"
+        ],
+        [
+          "10",
+          "J",
+          "Q"
+        ],
+        [
+          "J",
+          "SCATTER",
+          "Q"
+        ]
+      ],
+      "lineWins": [
+        {
+          "lineIndex": 13,
+          "symbol": "GEM",
+          "count": 3,
+          "payout": 250
+        }
+      ],
+      "scatterCount": 1,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 250
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        32,
+        29,
+        21,
+        24,
+        24
+      ],
+      "grid": [
+        [
+          "J",
+          "Q",
+          "K"
+        ],
+        [
+          "BELL",
+          "SCATTER",
+          "10"
+        ],
+        [
+          "K",
+          "GEM",
+          "BELL"
+        ],
+        [
+          "10",
+          "J",
+          "Q"
+        ],
+        [
+          "10",
+          "J",
+          "Q"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 1,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        39,
+        23,
+        37,
+        34,
+        20
+      ],
+      "grid": [
+        [
+          "J",
+          "WILD",
+          "WILD"
+        ],
+        [
+          "BELL",
+          "10",
+          "J"
+        ],
+        [
+          "J",
+          "10",
+          "J"
+        ],
+        [
+          "BELL",
+          "10",
+          "J"
+        ],
+        [
+          "Q",
+          "K",
+          "GEM"
+        ]
+      ],
+      "lineWins": [
+        {
+          "lineIndex": 0,
+          "symbol": "10",
+          "count": 4,
+          "payout": 250
+        },
+        {
+          "lineIndex": 2,
+          "symbol": "J",
+          "count": 4,
+          "payout": 300
+        },
+        {
+          "lineIndex": 8,
+          "symbol": "J",
+          "count": 4,
+          "payout": 300
+        },
+        {
+          "lineIndex": 10,
+          "symbol": "10",
+          "count": 4,
+          "payout": 250
+        },
+        {
+          "lineIndex": 17,
+          "symbol": "J",
+          "count": 4,
+          "payout": 300
+        },
+        {
+          "lineIndex": 19,
+          "symbol": "J",
+          "count": 4,
+          "payout": 300
+        }
+      ],
+      "scatterCount": 0,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 1700
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        24,
+        14,
+        38,
+        31,
+        9
+      ],
+      "grid": [
+        [
+          "10",
+          "J",
+          "Q"
+        ],
+        [
+          "K",
+          "GEM",
+          "BELL"
+        ],
+        [
+          "10",
+          "J",
+          "WILD"
+        ],
+        [
+          "J",
+          "Q",
+          "K"
+        ],
+        [
+          "SEVEN",
+          "10",
+          "J"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 0,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        34,
+        37,
+        20,
+        34,
+        8
+      ],
+      "grid": [
+        [
+          "K",
+          "BELL",
+          "10"
+        ],
+        [
+          "J",
+          "10",
+          "J"
+        ],
+        [
+          "Q",
+          "K",
+          "GEM"
+        ],
+        [
+          "BELL",
+          "10",
+          "J"
+        ],
+        [
+          "BELL",
+          "SEVEN",
+          "10"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 0,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        34,
+        30,
+        5,
+        23,
+        21
+      ],
+      "grid": [
+        [
+          "K",
+          "BELL",
+          "10"
+        ],
+        [
+          "SCATTER",
+          "10",
+          "J"
+        ],
+        [
+          "Q",
+          "K",
+          "GEM"
+        ],
+        [
+          "BELL",
+          "10",
+          "J"
+        ],
+        [
+          "K",
+          "GEM",
+          "BELL"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 1,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        3,
+        23,
+        4,
+        13,
+        28
+      ],
+      "grid": [
+        [
+          "10",
+          "J",
+          "Q"
+        ],
+        [
+          "BELL",
+          "10",
+          "J"
+        ],
+        [
+          "J",
+          "Q",
+          "K"
+        ],
+        [
+          "K",
+          "GEM",
+          "BELL"
+        ],
+        [
+          "GEM",
+          "BELL",
+          "10"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 0,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        19,
+        34,
+        10,
+        15,
+        17
+      ],
+      "grid": [
+        [
+          "J",
+          "Q",
+          "K"
+        ],
+        [
+          "K",
+          "BELL",
+          "10"
+        ],
+        [
+          "SCATTER",
+          "10",
+          "J"
+        ],
+        [
+          "BELL",
+          "SEVEN",
+          "10"
+        ],
+        [
+          "10",
+          "J",
+          "SCATTER"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 2,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    },
+    {
+      "mode": "freeSpins",
+      "stops": [
+        8,
+        27,
+        37,
+        33,
+        9
+      ],
+      "grid": [
+        [
+          "BELL",
+          "SEVEN",
+          "SCATTER"
+        ],
+        [
+          "K",
+          "GEM",
+          "BELL"
+        ],
+        [
+          "J",
+          "10",
+          "J"
+        ],
+        [
+          "K",
+          "BELL",
+          "10"
+        ],
+        [
+          "SEVEN",
+          "10",
+          "J"
+        ]
+      ],
+      "lineWins": [],
+      "scatterCount": 1,
+      "scatterWin": 0,
+      "freeSpinsAwarded": 0,
+      "spinWin": 0
+    }
+  ]
+}

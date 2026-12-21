@@ -1,0 +1,5 @@
+# Regenerates the placeholder art and sounds in res/ (output is committed)
+-cp tools
+-lib format
+-main GenAssets
+--interp
